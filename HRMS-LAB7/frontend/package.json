@@ -1,0 +1,9 @@
+{
+  "name": "hrms-frontend",
+  "version": "1.0.0",
+  "description": "Minimal HRMS Frontend for LAB 7",
+  "scripts": {
+    "start": "npx serve -l 5175 .",
+    "dev": "npx serve -l 5175 ."
+  }
+}

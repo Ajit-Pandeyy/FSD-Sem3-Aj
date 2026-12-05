@@ -1,9 +1,14 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
+import path from "path";
+import { fileURLToPath } from "url";
 import connectDB from "./db.js";
 import Student from "./models/student.js";
 import Employee from "./models/employee.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 dotenv.config();
 connectDB();
@@ -13,13 +18,17 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use(express.static(path.join(__dirname, "../frontend")));
 
 app.get("/", (req, res) => {
-  try {
-    res.status(200).json({ msg: "Welcome to HRMS Express Server" });
-  } catch (error) {
-    res.status(500).json({ error: "Internal Server Error", details: error.message });
+  if (req.accepts("html")) {
+    return res.sendFile(path.join(__dirname, "../frontend/index.html"));
   }
+  res.status(200).json({ msg: "Welcome to HRMS Express Server" });
+});
+
+app.get("/api", (req, res) => {
+  res.status(200).json({ msg: "Welcome to HRMS Express Server API" });
 });
 
 // GET all employees from DB

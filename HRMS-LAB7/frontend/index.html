@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HRMS Portal - Employee Management</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Navbar -->
+    <header class="navbar">
+      <div class="nav-left">
+        <div class="logo">HRMS Portal</div>
+        <span class="badge">LAB 7</span>
+      </div>
+      <div class="nav-right">
+        <div class="server-status" id="serverStatus">
+          <span class="status-dot"></span>
+          <span class="status-text">Checking backend...</span>
+        </div>
+        <button class="btn btn-secondary" id="refreshBtn">Refresh Data</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Quick Metric Cards -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Employees</div>
+          <div class="stat-value" id="totalEmployees">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Departments</div>
+          <div class="stat-value" id="totalDepartments">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Average Salary</div>
+          <div class="stat-value" id="avgSalary">$0</div>
+        </div>
+      </section>
+
+      <!-- Feedback Alert Banner -->
+      <div id="alertBanner" class="alert hidden"></div>
+
+      <!-- Main Layout: Form (Left) & Directory Table (Right) -->
+      <div class="grid-layout">
+        <!-- Add Employee Form Card -->
+        <section class="card form-card">
+          <h2 class="card-title">Add New Employee</h2>
+          <p class="card-subtitle">Register employee details directly into MongoDB.</p>
+
+          <form id="employeeForm">
+            <div class="form-group">
+              <label for="employeeId">Employee ID *</label>
+              <input type="text" id="employeeId" name="employeeId" placeholder="e.g. EMP-101" required>
+            </div>
+
+            <div class="form-group">
+              <label for="name">Full Name *</label>
+              <input type="text" id="name" name="name" placeholder="e.g. John Doe" required>
+            </div>
+
+            <div class="form-group">
+              <label for="dept">Department *</label>
+              <input type="text" id="dept" name="dept" list="deptSuggestions" placeholder="e.g. Engineering, IT, HR" required>
+              <datalist id="deptSuggestions">
+                <option value="Engineering"></option>
+                <option value="IT"></option>
+                <option value="HR"></option>
+                <option value="Finance"></option>
+                <option value="Operations"></option>
+                <option value="Marketing"></option>
+              </datalist>
+            </div>
+
+            <div class="form-group">
+              <label for="dateOfJoining">Date of Joining *</label>
+              <input type="date" id="dateOfJoining" name="dateOfJoining" required>
+            </div>
+
+            <div class="form-group">
+              <label for="salary">Salary (Annual / Monthly) *</label>
+              <input type="number" id="salary" name="salary" placeholder="e.g. 75000" min="0" step="100" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+              Save Employee
+            </button>
+          </form>
+        </section>
+
+        <!-- Employees List Card -->
+        <section class="card table-card">
+          <div class="table-header">
+            <div>
+              <h2 class="card-title">Employee Directory</h2>
+              <p class="card-subtitle">Real-time records from MongoDB `employees` collection.</p>
+            </div>
+            <div class="search-box">
+              <input type="text" id="searchInput" placeholder="Search by name, ID or dept...">
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Employee ID</th>
+                  <th>Name</th>
+                  <th>Department</th>
+                  <th>Date of Joining</th>
+                  <th>Salary</th>
+                </tr>
+              </thead>
+              <tbody id="employeeTableBody">
+                <tr class="placeholder-row">
+                  <td colspan="5">Loading employee records...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
