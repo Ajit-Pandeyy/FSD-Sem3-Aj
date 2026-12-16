@@ -22,6 +22,16 @@ const employeeSchema = new mongoose.Schema(
       required: [true, "Department is required"],
       trim: true,
     },
+    designation: {
+      type: String,
+      trim: true,
+      default: "Staff",
+    },
+    status: {
+      type: String,
+      enum: ["Active", "Inactive"],
+      default: "Active",
+    },
     salary: {
       type: Number,
       required: [true, "Salary is required"],

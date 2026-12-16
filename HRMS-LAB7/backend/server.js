@@ -96,6 +96,8 @@ const createEmployee = async (req, res) => {
     const name = req.body.name;
     const dateOfJoining = req.body.dateOfJoining || req.body.doj || req.body.date_of_joining || new Date();
     const dept = req.body.dept || req.body.department;
+    const designation = req.body.designation || "Staff";
+    const status = req.body.status || "Active";
     const salary = req.body.salary;
 
     if (!employeeId || !name || !dept || salary === undefined) {
@@ -120,6 +122,8 @@ const createEmployee = async (req, res) => {
       name: String(name).trim(),
       dateOfJoining: new Date(dateOfJoining),
       dept: String(dept).trim(),
+      designation: String(designation).trim(),
+      status: status === "Inactive" ? "Inactive" : "Active",
       salary: Number(salary),
     });
 
@@ -193,6 +197,20 @@ app.post("/departments", async (req, res) => {
   } catch (error) {
     const status = error.code === 11000 ? 409 : 500;
     res.status(status).json({ error: "Failed to create department", details: error.message });
+  }
+});
+
+app.put("/departments/:id", async (req, res) => {
+  try {
+    const updated = await Department.findByIdAndUpdate(
+      req.params.id,
+      { $set: req.body },
+      { new: true, runValidators: true }
+    );
+    if (!updated) return res.status(404).json({ error: "Department not found" });
+    res.status(200).json({ msg: "Department updated successfully", data: updated });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to update department", details: error.message });
   }
 });
 

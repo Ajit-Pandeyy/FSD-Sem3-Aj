@@ -10,9 +10,19 @@ const initialForm = {
   reason: "",
 };
 
+const ANNUAL_QUOTA = { Casual: 12, Sick: 10, Earned: 15 };
+
+function getLeaveDays(start, end) {
+  if (!start || !end) return 0;
+  const diff = Math.ceil((new Date(end) - new Date(start)) / (1000 * 60 * 60 * 24)) + 1;
+  return diff > 0 ? diff : 1;
+}
+
 export default function Leaves() {
   const [leaves, setLeaves] = useState([]);
   const [form, setForm] = useState(initialForm);
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [balanceEmpId, setBalanceEmpId] = useState("");
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
 
@@ -75,11 +85,73 @@ export default function Leaves() {
     return "bg-amber-500/15 text-amber-400 border-amber-500/30";
   };
 
+  const relevantForBalance = leaves.filter(
+    (l) =>
+      l.status === "Approved" &&
+      (!balanceEmpId.trim() ||
+        String(l.employeeId || "").toLowerCase() === balanceEmpId.trim().toLowerCase())
+  );
+
+  const usedDays = { Casual: 0, Sick: 0, Earned: 0 };
+  relevantForBalance.forEach((l) => {
+    if (usedDays[l.leaveType] !== undefined) {
+      usedDays[l.leaveType] += getLeaveDays(l.startDate, l.endDate);
+    }
+  });
+
+  const filteredLeaves = leaves.filter((lv) => {
+    const matchesStatus = statusFilter === "All" || lv.status === statusFilter;
+    const matchesEmp =
+      !balanceEmpId.trim() ||
+      String(lv.employeeId || "").toLowerCase().includes(balanceEmpId.trim().toLowerCase());
+    return matchesStatus && matchesEmp;
+  });
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">Leave Requests</h1>
-        <p className="text-sm text-slate-400 mt-1">Submit and review employee leave applications.</p>
+        <h1 className="text-2xl font-bold text-white">Leave Management</h1>
+        <p className="text-sm text-slate-400 mt-1">
+          Apply for leave, track leave balances, and approve or reject requests.
+        </p>
+      </div>
+
+      {/* Leave Balance Summary */}
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-sm font-semibold text-white">Leave Balance Overview</h2>
+            <p className="text-xs text-slate-400">
+              {balanceEmpId.trim()
+                ? `Showing remaining balance for ${balanceEmpId.trim()}`
+                : "Enter an Employee ID to inspect individual leave balance"}
+            </p>
+          </div>
+          <input
+            type="text"
+            placeholder="Filter by Employee ID..."
+            value={balanceEmpId}
+            onChange={(e) => setBalanceEmpId(e.target.value)}
+            className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-sm text-white w-52 focus:outline-none focus:border-blue-500"
+          />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {Object.entries(ANNUAL_QUOTA).map(([type, quota]) => {
+            const used = usedDays[type];
+            const remaining = Math.max(0, quota - used);
+            return (
+              <div key={type} className="p-4 rounded-lg bg-slate-950 border border-slate-800">
+                <div className="text-xs text-slate-400 uppercase">{type} Leave</div>
+                <div className="flex items-baseline justify-between mt-1.5">
+                  <span className="text-2xl font-bold font-mono text-blue-400">{remaining}</span>
+                  <span className="text-xs text-slate-400">
+                    {used} used / {quota} total days
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {feedback.message && (
@@ -182,24 +254,44 @@ export default function Leaves() {
         </form>
 
         <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-white">Leave Applications ({leaves.length})</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-white">
+              Leave History ({filteredLeaves.length})
+            </h2>
+            <div className="flex gap-1.5">
+              {["All", "Pending", "Approved", "Rejected"].map((st) => (
+                <button
+                  key={st}
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer ${
+                    statusFilter === st
+                      ? "bg-blue-600 text-white"
+                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {loading ? (
             <p className="text-sm text-slate-400 py-8 text-center">Loading leave requests...</p>
-          ) : leaves.length === 0 ? (
-            <p className="text-sm text-slate-400 py-8 text-center">No leave requests submitted yet.</p>
+          ) : filteredLeaves.length === 0 ? (
+            <p className="text-sm text-slate-400 py-8 text-center">No leave requests match this filter.</p>
           ) : (
             <div className="space-y-3">
-              {leaves.map((lv) => (
+              {filteredLeaves.map((lv) => (
                 <div
                   key={lv._id}
                   className="p-4 rounded-lg bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-4"
                 >
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs text-blue-400">{lv.employeeId}</span>
                       <span className="font-medium text-white text-sm">{lv.employeeName || "Employee"}</span>
                       <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                        {lv.leaveType}
+                        {lv.leaveType} ({getLeaveDays(lv.startDate, lv.endDate)}d)
                       </span>
                       <span className={`text-xs px-2 py-0.5 rounded border ${statusColor(lv.status)}`}>
                         {lv.status}
