@@ -28,7 +28,11 @@ const attendanceSchema = new mongoose.Schema(
     },
     checkOut: {
       type: String,
-      default: "17:00",
+      default: "",
+    },
+    workingHours: {
+      type: Number,
+      default: 0,
     },
   },
   {

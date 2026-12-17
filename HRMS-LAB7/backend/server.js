@@ -234,23 +234,58 @@ app.get("/attendance", async (req, res) => {
   }
 });
 
+function calculateWorkingHours(checkIn, checkOut, status) {
+  if (status === "Absent" || !checkIn || !checkOut) return 0;
+  const [inH, inM] = String(checkIn).split(":").map(Number);
+  const [outH, outM] = String(checkOut).split(":").map(Number);
+  if ([inH, inM, outH, outM].some(Number.isNaN)) return 0;
+  const diffMins = outH * 60 + outM - (inH * 60 + inM);
+  return diffMins > 0 ? Number((diffMins / 60).toFixed(2)) : 0;
+}
+
 app.post("/attendance", async (req, res) => {
   try {
     const { employeeId, employeeName, date, status, checkIn, checkOut } = req.body;
     if (!employeeId) {
       return res.status(400).json({ error: "employeeId is required" });
     }
+    const finalStatus = status || "Present";
+    const workingHours = calculateWorkingHours(checkIn, checkOut, finalStatus);
+
     const created = await Attendance.create({
       employeeId,
       employeeName,
       date: date ? new Date(date) : new Date(),
-      status: status || "Present",
-      checkIn,
-      checkOut,
+      status: finalStatus,
+      checkIn: checkIn || "09:00",
+      checkOut: checkOut || "",
+      workingHours,
     });
     res.status(201).json({ msg: "Attendance recorded", data: created });
   } catch (error) {
     res.status(500).json({ error: "Failed to record attendance", details: error.message });
+  }
+});
+
+app.patch("/attendance/:id/checkout", async (req, res) => {
+  try {
+    const existing = await Attendance.findById(req.params.id);
+    if (!existing) return res.status(404).json({ error: "Attendance record not found" });
+
+    const now = new Date();
+    const defaultTime = `${String(now.getHours()).padStart(2, "0")}:${String(
+      now.getMinutes()
+    ).padStart(2, "0")}`;
+    const checkOut = req.body.checkOut || defaultTime;
+    const workingHours = calculateWorkingHours(existing.checkIn, checkOut, existing.status);
+
+    existing.checkOut = checkOut;
+    existing.workingHours = workingHours;
+    await existing.save();
+
+    res.status(200).json({ msg: "Checked out successfully", data: existing });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to check out", details: error.message });
   }
 });
 
